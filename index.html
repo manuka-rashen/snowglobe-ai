@@ -286,7 +286,9 @@ function house(x,y,s,a,style){
  for(let side of [sa<0?1:-1,sa<0?-1:1]){
   let X=side*157,Z=134,F=132;
   let top=[[0,T,-Z],[X,F,-Z],[X,F,Z],[0,T,Z]];
-  face(top,'#361624');face(top.map(([x,y,z])=>[x,y+18,z]),vert(-343,250,side===1?'#d7edff':'#fff','#abc9e7','#7c9fc9'),0);
+  if(157*sp>side*sa*cp*(T-F)){
+   face(top,'#361624');face(top.map(([x,y,z])=>[x,y+18,z]),vert(-343,250,side===1?'#d7edff':'#fff','#abc9e7','#7c9fc9'),0);
+  }
   for(let z of [-Z,Z]){
    if(z*ca<0)continue;
    let p=point(0,T,z),q=point(X,F,z);
@@ -300,7 +302,7 @@ function house(x,y,s,a,style){
   }
  }
  if(sa>=0){let [x,y]=point(-71,317,-55);box(x-20,y,40,76,vert(y,76,'#a65745','#713321'));box(x-24,y-8,48,13,dark);box(x-24,y-13,48,12,snow,6)}
- path([...point(0,T+18,-134),...point(0,T+18,134)],snow,18);
+ if(157*sp>abs(sa)*cp*(T-132))path([...point(0,T+18,-134),...point(0,T+18,134)],snow,18);
  c.restore()
 }
 function lamp(x,y,s){c.save();c.translate(x,y);c.scale(s,s);box(-4,-115,8,115,'#212839');box(-9,-20,18,20,'#252e48',5);
@@ -345,6 +347,14 @@ function drawWorld(){
  for(let o of objs)o.fn(o.u,o.v);
  seed=18;
  for(let j=0;j<170;j++){let a=rnd()*TAU,t=335+rnd()*53;let [x,y,d]=project(t*sin(a),t*cos(a));if(d>0)ellipse(x,y+13,13+rnd()*24,4+rnd()*11,vert(y,30,'#fff','#c7def4','#99b8d9'))}
+ // Banked snow at the rim conceals the seam between the sphere and stand.
+ let drift=[95,758];
+ for(let x=95;x<=905;x+=5)drift.push(x,761+sin(x/63)*7+cos(x/34)*3-0.00016*(x-500)**2);
+ path([...drift,905,850,95,850],vert(739,77,'#f9fdff','#d9ecff','#91afd9'));
+ for(let j=0;j<280;j++){
+  let x=170+rnd()*650,y=763+rnd()*48;
+  dot(x,y,.5+rnd()*2,'#ffffff94')
+ }
  c.restore();dirty=false
 }
 function shine(){
@@ -367,7 +377,7 @@ function pedestal(){
  function ring(y,r,h,t,col){
   c.beginPath();c.moveTo(500-r,y);c.ellipse(500,y,r,t,0,Math.PI,TAU,true);c.lineTo(500+r,y+h);c.ellipse(500,y+h,r,t,0,0,Math.PI);c.closePath();c.fillStyle=col;c.fill()
  }
- ellipse(500,765,339,50,'#a3b7d3');
+ // A turned base with fine gold inlay. The curved upper rim reveals the snow.
  ring(756,336,140,45,walnut());
  ring(762,344,16,51,brass());ring(772,348,10,52,walnut());ring(782,344,7,52,brass());
  ring(787,333,105,55,walnut());
@@ -377,7 +387,7 @@ function pedestal(){
  }
  ring(787,334,19,54,vert(787,74,'#0d0619b0','#110b1e80','#0001'));
  ring(800,334,2,55,brass());ring(879,334,2,55,brass());
- ring(890,341,8,55,brass());ring(898,353,16,54,walnut());ring(908,362,18,55,walnut());
+ ring(890,341,8,55,brass());ring(898,353,20,54,walnut());ring(912,361,17,55,walnut());
  ring(923,366,7,55,brass());ring(930,370,16,54,walnut());ring(943,367,5,54,'#130c14');
  c.textAlign='center';c.textBaseline='middle';c.font='italic 55px "Palatino Linotype", Georgia, serif';
  c.shadowColor='#160710';c.shadowOffsetY=3;c.shadowBlur=2;c.fillStyle=vert(859,60,'#ffcf79','#fff0c1','#edb96e');
@@ -485,7 +495,18 @@ $('apply').onclick=()=>{
 };
 $('remove').onclick=()=>{pic=current=memory=mask=null;undo=[];photoLabel();reset();$('photos').close()};
 $('add').onclick=()=>{
- if(!memory||memory.shared){$('file').click();return}
+ if(!memory){$('file').click();return}
+ if(memory.shared){
+  let s=500/max(pic.width,pic.height);
+  let source=canvas(round(pic.width*s),round(pic.height*s));
+  source.getContext('2d').drawImage(pic,0,0,source.width,source.height);
+  let alpha=null;
+  if(memory.mode==='smart'){
+   alpha=canvas(source.width,source.height);
+   alpha.getContext('2d').fillRect(0,0,alpha.width,alpha.height)
+  }
+  memory={mode:memory.mode,source,mask:alpha}
+ }
  current=memory.source;mode=memory.mode;mask=memory.mask?clone(memory.mask):null;undo=[];$('scale').value=size;display();openBox('photos')
 };
 $('replace').onclick=()=>$('file').click();
@@ -686,6 +707,7 @@ $('save').onclick=async()=>{
  if(sender){ctx.fillStyle='#ffedce';ctx.font='italic 48px Georgia';ctx.textAlign='center';ctx.fillText('From '+sender,750,1570,1240)}
  let a=document.createElement('a');a.download='SnowGlobe.png';a.href=out.toDataURL();a.click()
 };
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#gift.'))location.reload()});
 shine();pedestal();render(0,0);requestAnimationFrame(tick);unpack();
 
 
